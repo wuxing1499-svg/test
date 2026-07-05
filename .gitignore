@@ -40,6 +40,9 @@ logs/
 .pytest_cache/
 .coverage
 htmlcov/
+.tox/
+.ruff_cache/
+.mypy_cache/
 
 # Docs
 docs/superpowers/
