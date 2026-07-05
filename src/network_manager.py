@@ -21,14 +21,19 @@ class NetworkManager:
             self.status = "connecting"
 
             def accept_connection():
-                try:
-                    conn, addr = self.socket.accept()
-                    with self.lock:
-                        self.connection = conn
-                        self.connection.settimeout(1.0)
-                        self.status = "connected"
-                except socket.timeout:
-                    pass
+                # 循环等待客户端连接，1 秒超时是为了能响应 socket 关闭
+                while self.status == "connecting":
+                    try:
+                        conn, addr = self.socket.accept()
+                        with self.lock:
+                            self.connection = conn
+                            self.connection.settimeout(1.0)
+                            self.status = "connected"
+                        break
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        break  # socket 已关闭
 
             threading.Thread(target=accept_connection, daemon=True).start()
             return True
