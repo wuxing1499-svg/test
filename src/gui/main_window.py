@@ -4,15 +4,28 @@ from PyQt5.QtWidgets import (
     QLabel, QLineEdit, QPushButton, QComboBox, QStatusBar,
     QGroupBox, QFormLayout, QSpinBox, QTextEdit
 )
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QObject
 from PyQt5.QtGui import QColor, QPalette
 
+
 class MainWindow(QMainWindow):
+    log_signal = pyqtSignal(str)
+    status_signal = pyqtSignal(str)
+    stats_signal = pyqtSignal(int, int)
+    enable_disconnect_signal = pyqtSignal(bool)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Mouse Share")
         self.setGeometry(100, 100, 500, 450)
         self.init_ui()
+        self._connect_signals()
+
+    def _connect_signals(self):
+        self.log_signal.connect(self._do_add_log)
+        self.status_signal.connect(self._do_update_status)
+        self.stats_signal.connect(self._do_update_stats)
+        self.enable_disconnect_signal.connect(self._do_enable_disconnect)
 
     def init_ui(self):
         central_widget = QWidget()
@@ -99,6 +112,9 @@ class MainWindow(QMainWindow):
         self.status_bar.showMessage("就绪")
 
     def update_status_indicator(self, status):
+        self.status_signal.emit(status)
+
+    def _do_update_status(self, status):
         palette = self.status_indicator.palette()
         if status == "connected":
             palette.setColor(QPalette.Background, QColor(0, 255, 0))
@@ -119,8 +135,20 @@ class MainWindow(QMainWindow):
         pass
 
     def add_log(self, message):
+        self.log_signal.emit(message)
+
+    def _do_add_log(self, message):
         self.log_text.append(message)
 
     def update_stats(self, mouse_count, keyboard_count):
+        self.stats_signal.emit(mouse_count, keyboard_count)
+
+    def _do_update_stats(self, mouse_count, keyboard_count):
         self.mouse_events_label.setText(f"鼠标事件: {mouse_count}")
         self.keyboard_events_label.setText(f"键盘事件: {keyboard_count}")
+
+    def enable_disconnect(self, enabled):
+        self.enable_disconnect_signal.emit(enabled)
+
+    def _do_enable_disconnect(self, enabled):
+        self.disconnect_btn.setEnabled(enabled)

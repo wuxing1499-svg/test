@@ -54,7 +54,7 @@ class MouseShareApp:
         if self.network_manager.start_server(port):
             self.window.add_log(f"服务器已启动，监听端口 {port}")
             self.window.update_status_indicator("connecting")
-            self.window.disconnect_btn.setEnabled(True)
+            self.window.enable_disconnect(True)
             
             def wait_for_connection():
                 while self.network_manager.status == "connecting":
@@ -79,7 +79,7 @@ class MouseShareApp:
             if self.network_manager.connect_client(host, port):
                 self.window.add_log(f"已连接到 {host}:{port}")
                 self.window.update_status_indicator("connected")
-                self.window.disconnect_btn.setEnabled(True)
+                self.window.enable_disconnect(True)
                 self.start_receiving()
             else:
                 self.window.add_log("连接失败")
@@ -91,7 +91,7 @@ class MouseShareApp:
         self.stop_sharing()
         self.network_manager.close()
         self.window.update_status_indicator("disconnected")
-        self.window.disconnect_btn.setEnabled(False)
+        self.window.enable_disconnect(False)
         self.window.add_log("已断开连接")
 
     def start_sharing(self):
