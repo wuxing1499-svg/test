@@ -53,14 +53,10 @@ jobs:
           pyinstaller --windowed \
             --noconfirm \
             --name MouseShare \
-            --osx-bundle-identifier "com.mouseshare.app" \
-            --osx-bundle-version "${{ steps.version.outputs.version }}" \
-            --osx-bundle-short-version-string "${{ steps.version.outputs.version }}" \
             --collect-all pynput \
             --collect-all pyautogui \
             --collect-submodules PyQt5 \
             --hidden-import PyQt5.sip \
-            --add-data "src/build_info.json:src" \
             run.py
 
       - name: Create DMG
@@ -123,7 +119,7 @@ jobs:
 
       - name: Build Windows exe
         run: |
-          pyinstaller --onefile --windowed --name MouseShare --collect-all pynput --collect-all pyautogui --collect-submodules PyQt5 --hidden-import PyQt5.sip --add-data "src/build_info.json;src" run.py
+          pyinstaller --onefile --windowed --name MouseShare --collect-all pynput --collect-all pyautogui --collect-submodules PyQt5 --hidden-import PyQt5.sip run.py
 
       - name: Rename with version
         shell: bash

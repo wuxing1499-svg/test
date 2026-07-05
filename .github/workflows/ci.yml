@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     name: Run Tests
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -52,7 +52,6 @@ jobs:
           pyinstaller --windowed \
             --noconfirm \
             --name MouseShare \
-            --osx-bundle-identifier "com.mouseshare.app" \
             --collect-all pynput \
             --collect-all pyautogui \
             --collect-submodules PyQt5 \
