@@ -38,9 +38,12 @@ class MainWindow(QMainWindow):
         self.status_indicator = QLabel()
         self.status_indicator.setFixedSize(20, 20)
         self.update_status_indicator("disconnected")
+        self.control_label = QLabel("无控制权")
+        self.control_label.setStyleSheet("color: gray; font-weight: bold;")
         status_layout.addWidget(self.status_label)
         status_layout.addWidget(self.status_indicator)
         status_layout.addStretch()
+        status_layout.addWidget(self.control_label)
         layout.addWidget(status_group)
 
         role_group = QGroupBox("角色选择")
@@ -82,10 +85,10 @@ class MainWindow(QMainWindow):
         self.edge_distance_input = QSpinBox()
         self.edge_distance_input.setRange(1, 50)
         self.edge_distance_input.setValue(10)
-        self.edge_switch_enabled = QComboBox()
-        self.edge_switch_enabled.addItems(["启用", "禁用"])
+        self.peer_position_combo = QComboBox()
+        self.peer_position_combo.addItems(["右侧", "左侧", "上方", "下方"])
         edge_layout.addRow("边缘距离(像素):", self.edge_distance_input)
-        edge_layout.addRow("边缘切换:", self.edge_switch_enabled)
+        edge_layout.addRow("对方屏幕位置:", self.peer_position_combo)
         layout.addWidget(edge_group)
 
         log_group = QGroupBox("日志")
@@ -130,6 +133,15 @@ class MainWindow(QMainWindow):
             self.status_label.setText("已断开")
         self.status_indicator.setAutoFillBackground(True)
         self.status_indicator.setPalette(palette)
+
+    def update_control_state(self, has_control):
+        """更新控制权状态显示（由 control_changed 信号触发，自动在主线程执行）"""
+        if has_control:
+            self.control_label.setText("有控制权")
+            self.control_label.setStyleSheet("color: green; font-weight: bold;")
+        else:
+            self.control_label.setText("无控制权")
+            self.control_label.setStyleSheet("color: gray; font-weight: bold;")
 
     def on_role_changed(self, index):
         pass
