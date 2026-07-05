@@ -1,0 +1,171 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: Build macOS (arm64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Get version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Inject build info
+        run: |
+          cat > src/build_info.json <<EOF
+          {
+            "version": "${{ steps.version.outputs.version }}",
+            "build_date": "$(date +%Y-%m-%d)",
+            "commit": "${GITHUB_SHA::7}",
+            "platform": "macOS"
+          }
+          EOF
+          cat src/build_info.json
+
+      - name: Build macOS app
+        run: |
+          pyinstaller --windowed \
+            --noconfirm \
+            --name MouseShare \
+            --osx-bundle-identifier "com.mouseshare.app" \
+            --osx-bundle-version "${{ steps.version.outputs.version }}" \
+            --osx-bundle-short-version-string "${{ steps.version.outputs.version }}" \
+            --collect-all pynput \
+            --collect-all pyautogui \
+            --collect-submodules PyQt5 \
+            --hidden-import PyQt5.sip \
+            --add-data "src/build_info.json:src" \
+            run.py
+
+      - name: Create DMG
+        run: |
+          hdiutil create -volname "MouseShare ${{ steps.version.outputs.version }}" \
+            -srcfolder dist/MouseShare.app \
+            -ov -format UDZO \
+            dist/MouseShare-${{ steps.version.outputs.version }}-macOS.dmg
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MouseShare-macOS
+          path: |
+            dist/MouseShare.app
+            dist/MouseShare-*-macOS.dmg
+
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Get version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Inject build info
+        shell: bash
+        run: |
+          cat > src/build_info.json <<EOF
+          {
+            "version": "${{ steps.version.outputs.version }}",
+            "build_date": "$(date +%Y-%m-%d)",
+            "commit": "${GITHUB_SHA::7}",
+            "platform": "Windows"
+          }
+          EOF
+          cat src/build_info.json
+
+      - name: Build Windows exe
+        run: |
+          pyinstaller --onefile --windowed --name MouseShare --collect-all pynput --collect-all pyautogui --collect-submodules PyQt5 --hidden-import PyQt5.sip --add-data "src/build_info.json;src" run.py
+
+      - name: Rename with version
+        shell: bash
+        run: |
+          mv dist/MouseShare.exe "dist/MouseShare-${{ steps.version.outputs.version }}-Windows.exe"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MouseShare-Windows
+          path: dist/MouseShare-*-Windows.exe
+
+  release:
+    name: Create Release
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MouseShare-macOS
+          path: release/macos
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MouseShare-Windows
+          path: release/windows
+
+      - name: List release files
+        run: |
+          echo "=== macOS ==="
+          ls -la release/macos/
+          echo "=== Windows ==="
+          ls -la release/windows/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/macos/MouseShare-*-macOS.dmg
+            release/windows/MouseShare-*-Windows.exe
+          generate_release_notes: true
